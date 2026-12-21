@@ -10,8 +10,8 @@ from google.genai import types
 FAST_MODEL = "gemini-3.5-flash-lite"
 DETAILED_MODEL = "gemini-3.8-flash"
 MAX_CHARS = 100_000          # longer files are cut here to save time
-REQUIRE_LOGIN = True        # change to True after setting up Google login
-ALLOWED_EMAILS = [imional1023@gmail.com, minahabin@gmail.com]          # e.g. ["you@gmail.com"]; empty = any Google account
+REQUIRE_LOGIN = False        # change to True after setting up Google login
+ALLOWED_EMAILS = []          # e.g. ["you@gmail.com"]; empty = any Google account
 TITLE = "Lecture Summary & Quiz Bot"
 ACCENT = "#4F46E5"           # main button color
 
