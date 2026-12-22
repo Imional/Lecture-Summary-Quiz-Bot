@@ -1,1 +1,197 @@
-# Lecture-Summary-Quiz-Bot
+# Lecture Summary & Quiz Bot
+
+A small web app that turns lecture material into a **summary**, a **practice quiz** and (for recordings) a **transcript**, using Google's Gemini AI.
+
+- **Documents mode:** PDF and Markdown (`.md`) files
+- **Audio mode:** upload `mp3`, `m4a`, `wav`, `aac`, `ogg`, `flac`, or record directly in the page
+- **Marked parts:** finds highlights, underlines, circles, pen marks and colored text, and gives them extra weight
+- **Fast / Detailed** model choice, and answers in English, Korean or Japanese
+- **Google login** with a per-user **history** (rename, reopen, delete), plus a **guest mode** that saves nothing
+
+> AI output can contain mistakes. Check important details and answers against the original file or recording.
+
+---
+
+## 1. Files
+
+```
+quiz-bot/
+├── app.py            The page: title, login, switch, buttons, results
+├── documents.py      Reads PDF/Markdown, finds marked parts, asks Gemini
+├── audio.py          Handles recordings: upload/record, summary, quiz, transcript
+├── history.py        Saves and shows each logged-in user's past work
+├── requirements.txt  Tools the app needs
+├── README.md         This guide
+├── .streamlit/
+│   ├── secrets.toml  Your API key and login settings (PRIVATE)
+│   └── config.toml   Colors (optional)
+└── history_data/     Created automatically; saved history (PRIVATE)
+```
+
+## 2. First-time setup
+
+1. Install [Python 3](https://www.python.org/downloads/) (on Windows, tick **Add python.exe to PATH**) and [VS Code](https://code.visualstudio.com/).
+2. Put the project files in one folder and open it in VS Code (**File → Open Folder**).
+3. Open a terminal (**Terminal → New Terminal**) and install the tools:
+   ```
+   python -m pip install -r requirements.txt
+   ```
+   On a Mac, use `python3` instead of `python`.
+4. Get a free key from [Google AI Studio](https://aistudio.google.com/).
+5. Create the folder `.streamlit`, and inside it a file `secrets.toml`:
+   ```toml
+   GEMINI_API_KEY = "paste-your-key-here"
+   ```
+6. (Optional) Create `.streamlit/config.toml` for the colors:
+   ```toml
+   [theme]
+   base = "light"
+   primaryColor = "#4F46E5"
+   backgroundColor = "#F8FAFC"
+   secondaryBackgroundColor = "#EEF2FF"
+   textColor = "#1E293B"
+   ```
+
+## 3. Run it
+
+```
+python -m streamlit run app.py
+```
+
+Stop it with `Ctrl + C`. In VS Code you can also press **F5** after creating `.vscode/launch.json`:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run quiz bot",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": ["run", "${workspaceFolder}/app.py"],
+      "console": "integratedTerminal"
+    }
+  ]
+}
+```
+
+## 4. Using the app
+
+**Documents**
+1. Choose **Documents** and upload a PDF or `.md` file.
+2. Open **Marked parts found** to check what was detected.
+3. Press **Summary** or **Quiz**.
+
+**Audio**
+1. Choose **Audio**, then **Upload a file** or **Record now**.
+2. Press **Summary**, **Quiz** or **Transcript**.
+3. Save long recordings (**Save this recording**), because refreshing the page can lose them.
+
+**Settings on the page**
+- **Answer language:** English, Korean or Japanese (transcripts stay in the spoken language)
+- **Speed:** Fast is quicker and lighter; Detailed is slower but more careful
+
+**Downloads:** every result has a download button (`.md`).
+
+## 5. Marked-part detection (Documents mode)
+
+| Where | What is found |
+|---|---|
+| PDF marks added in PDF apps | highlights, underlines, wavy underlines, crossed-out text, circles, boxes, pen marks, comments |
+| Marks that are part of the page | colored highlights and underlines |
+| Fonts | colored text, such as red |
+| Markdown | `==text==`, `<mark>`, `<u>`, colored `<span>` / `<font>` |
+
+Two checkboxes:
+- **Focus on marked parts** (on by default): the summary includes the marked parts and about half of the quiz questions are based on them. Crossed-out text is not emphasized.
+- **Also let Gemini look at the page images:** sends the PDF itself so Gemini can see how pages look. Slower and uses more quota, but helps with scanned pages and flattened circles. PDFs over 15 MB can't use it.
+
+**Limitations**
+- Black or gray drawn underlines are ignored, to avoid mistaking table lines for underlines.
+- Colored slide designs, banners and blue links can appear as marks.
+- Circles from a flattened export are only found with the page-image option.
+- If a PDF app saves marks as pictures, the table may be empty.
+- Detection is automatic and may be incomplete.
+
+## 6. Login, guests and history
+
+Login uses Google (`st.login`), so no passwords are stored.
+
+| | Logged in | Guest |
+|---|---|---|
+| History | Saved per person: original file (up to 25 MB) and results | Nothing saved |
+| Tutorial "Don't show again" | Remembered | Until the page closes |
+
+Settings at the top of `app.py`:
+
+| Setting | Meaning |
+|---|---|
+| `ALLOW_GUESTS` | `True`: use without login. `False`: login required |
+| `MAX_GUEST_REQUESTS` | Requests per guest visit (resets on refresh, so it's not strict) |
+| `ALLOWED_EMAILS` | Only these Google accounts may log in. Empty = any account |
+| `FAST_MODEL`, `DETAILED_MODEL` | Gemini models. If "model not found", try another |
+| `TITLE`, `ACCENT` | Page title and button color |
+
+**Without `[auth]` in secrets**, the app treats you as one local user with history. This is for testing on your own computer only.
+
+### Setting up Google login
+1. In [Google Cloud Console](https://console.cloud.google.com/), open **Google Auth Platform**, finish the setup and create a **Web application** client.
+2. Add the redirect URI `http://localhost:8501/oauth2callback` (and your online address plus `/oauth2callback` later). While in testing mode, add your email as a test user.
+3. Add to `.streamlit/secrets.toml`, keeping `GEMINI_API_KEY` **above** `[auth]`:
+   ```toml
+   GEMINI_API_KEY = "your-key"
+
+   [auth]
+   redirect_uri = "http://localhost:8501/oauth2callback"
+   cookie_secret = "long-random-text"
+   client_id = "from-google"
+   client_secret = "from-google"
+   server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+   ```
+   To make a cookie secret: `python -c "import secrets; print(secrets.token_hex(32))"`
+
+## 7. Putting it online (free)
+
+1. Create a [GitHub](https://github.com/) repository and upload `app.py`, `documents.py`, `audio.py`, `history.py`, `requirements.txt` and `.streamlit/config.toml`.
+2. **Never upload** `.streamlit/secrets.toml`, `history_data/` or `.hide_tutorial_*` files. If you use Git, put this in a `.gitignore` file:
+   ```
+   .streamlit/secrets.toml
+   history_data/
+   .hide_tutorial_*
+   ```
+   (Uploading through the GitHub website ignores `.gitignore`, so just don't select those files.)
+3. On [Streamlit Community Cloud](https://share.streamlit.io/), choose **Create app**, pick the repository and `app.py`.
+4. Under **Advanced settings → Secrets**, paste your `secrets.toml`, using your online address for `redirect_uri` (ending in `/oauth2callback`).
+
+**Before publishing:** make sure `[auth]` is in the secrets. Without it, everyone would share one history.
+
+## 8. Privacy and cost
+
+- Uploaded material is sent to Google's Gemini. On the free tier, Google may use it to improve its products, so **don't upload private material**.
+- Recordings are deleted from Google after each request.
+- Saved history is stored in `history_data/` on the machine running the app, so the app's owner can read it. Tell users what is kept.
+- On the free online host, `history_data/` can be erased when the app restarts. Permanent history needs a database.
+- Guests use **your** API quota. Set `ALLOW_GUESTS = False` for strict control.
+- Get permission before recording a lecture.
+
+## 9. Troubleshooting
+
+| Problem | Try |
+|---|---|
+| `No module named ...` | Run the install command again; in VS Code choose **Python: Select Interpreter** |
+| "model not found" | Change `FAST_MODEL` / `DETAILED_MODEL` in `app.py` |
+| Very slow or no answer | Use a short file and **Fast**; very long files are cut at 100,000 characters |
+| `.m4a` fails | Convert it to MP3 and try again |
+| "No text found" in a PDF | It may be scanned images; try the page-image checkbox |
+| Marks missing | See the limitations in section 5; try the page-image checkbox |
+| Microphone doesn't work | Allow it in the browser; use `localhost` or an `https` address |
+| Login error | Check the redirect URI matches exactly, and your email is a test user |
+| Settings reset after replacing `app.py` | Copy your settings from the old file |
+
+## 10. Possible next steps
+
+- Permanent history in an online database
+- Export results as PDF
+- Flashcards from the quiz
+- Choosing which pages to summarize
