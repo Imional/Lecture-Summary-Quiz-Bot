@@ -244,29 +244,3 @@ def add_marks(material, marks):
         "base about half of the quiz questions on them. Parts marked 'crossed out' were struck "
         "through by the student, so do not emphasize those.\n" + "\n".join(lines)
     )
-
-
-# ===== Explanations shown on the page =====
-FOCUS_HELP = (
-    "Adds the list of marked parts to the request, so the summary includes them and about "
-    "half of the quiz questions are based on them. Crossed-out text is not emphasized."
-)
-IMAGES_HELP = (
-    "Sends the PDF itself to Gemini, so it can also see how the pages look. This is slower "
-    "and uses more of your free quota, but helps with scanned pages and marks drawn on top "
-    "of the page, such as circles from a flattened export. PDFs over 15 MB can't use it."
-)
-LIMITS_TEXT = """
-**What is detected**
-- **PDF marks added in PDF apps:** highlights, underlines, wavy underlines, crossed-out text, circles, boxes, pen marks and your comments
-- **Marks that are part of the page itself:** colored highlights and underlines
-- **Fonts:** colored text, such as red
-- **Markdown:** `==text==`, `<mark>`, `<u>` and colored `<span>` or `<font>` text
-
-**Limitations**
-- Black or gray drawn underlines are ignored, to avoid mistaking table lines for underlines.
-- Colored slide designs, banners and blue links can appear as marks, so check the table.
-- Circles from a flattened export are found only with the page-image option.
-- If your PDF app saves marks as pictures instead of real PDF marks, the table may be empty.
-- The result is automatic and may be incomplete, so it's worth a quick check.
-"""
