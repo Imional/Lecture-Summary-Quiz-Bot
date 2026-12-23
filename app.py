@@ -6,14 +6,14 @@ import streamlit as st
 import audio
 import documents
 import history
+from texts import LANGUAGES, default_language, t
 
 # ===== Settings you can safely change =====
 FAST_MODEL = "gemini-3.5-flash-lite"
 DETAILED_MODEL = "gemini-3.8-flash"
 ALLOW_GUESTS = True          # False = people must log in to use the app
 MAX_GUEST_REQUESTS = 5       # guests can make this many requests per visit
-ALLOWED_EMAILS = [""]          # e.g. ["you@gmail.com"]; empty = any Google account
-TITLE = "Lecture Summary & Quiz Bot"
+ALLOWED_EMAILS = []          # e.g. ["you@gmail.com"]; empty = any Google account
 ACCENT = "#4F46E5"           # main button color
 
 # ==========================================
@@ -56,13 +56,13 @@ def check_login():
         return "local"
     if not st.user.is_logged_in:
         if not ALLOW_GUESTS:
-            st.button("Sign up / Log in with Google", type="primary", on_click=st.login)
+            st.button(t("login_button"), type="primary", on_click=st.login)
             st.stop()
         return None
     st.sidebar.write(st.user.email)
-    st.sidebar.button("Log out", on_click=st.logout)
+    st.sidebar.button(t("logout"), on_click=st.logout)
     if ALLOWED_EMAILS and st.user.email not in ALLOWED_EMAILS:
-        st.error("This account is not allowed to use the app.")
+        st.error(t("not_allowed"))
         st.stop()
     return st.user.email
 
@@ -77,30 +77,24 @@ def show_tutorial(user):
     if (hide_file and hide_file.exists()) or st.session_state.get("tutorial_closed"):
         return
     with st.container(border=True):
-        st.subheader("How to use")
-        st.markdown(
-            "1. Choose Documents or Audio. Upload a file, or in Audio mode choose **Record now**.\n"
-            "2. Press **Summary**, **Quiz** or **Transcript** (audio only).\n"
-            "3. Download anything you want to keep, including your recording.\n"
-            "4. Log in to keep a history of your uploads and results. Guests are not saved."
-        )
-        forever = st.checkbox("Don't show this again") if hide_file else False
-        if st.button("Got it"):
+        st.subheader(t("tutorial_title"))
+        st.markdown(t("tutorial_body"))
+        forever = st.checkbox(t("dont_show"), key="dont_show") if hide_file else False
+        if st.button(t("got_it"), key="got_it"):
             st.session_state.tutorial_closed = True
             if forever and hide_file:
                 hide_file.touch()
             st.rerun()
 
 
-st.set_page_config(page_title=TITLE, page_icon="📚")
+# Page language: starts from the browser's language, and can be changed in the sidebar
+st.session_state.setdefault("ui_language", default_language())
+st.set_page_config(page_title=t("title"), page_icon="📚")
+st.sidebar.selectbox(t("page_language"), LANGUAGES, key="ui_language")
 st.markdown(STYLE, unsafe_allow_html=True)
-st.title(TITLE)
-st.caption("Turn lecture notes and recordings into a summary and practice questions.")
-st.warning(
-    "AI summaries, quizzes and transcripts can contain mistakes, so check important "
-    "details and answers against the actual file. Don't upload private material, "
-    "and get permission before recording a lecture."
-)
+st.title(t("title"))
+st.caption(t("tagline"))
+st.warning(t("warning"))
 user = check_login()
 history.show_sidebar(user)
 if user and history.show_item(user):
@@ -109,18 +103,21 @@ show_tutorial(user)
 
 api_key = load_api_key()
 if not api_key:
-    st.info("No saved API key found. Add it to .streamlit/secrets.toml, or paste it below for now.")
-    api_key = st.text_input("Gemini API key", type="password")
+    st.info(t("no_key_info"))
+    api_key = st.text_input(t("api_key_label"), type="password", key="api_key_box")
 
-kind = st.radio("Upload type", ["Documents", "Audio"], horizontal=True)
+kind = st.radio(t("upload_type"), ["Documents", "Audio"], format_func=t, horizontal=True, key="kind")
 is_audio = kind == "Audio"
 tool = audio if is_audio else documents
 if is_audio:
     uploaded = audio.get_recording()
 else:
-    uploaded = st.file_uploader("Upload lecture material", type=documents.TYPES)
-language = st.radio("Answer language", ["English", "Korean", "Japanese"], horizontal=True)
-mode = st.radio("Speed", ["Fast", "Detailed"], horizontal=True)
+    uploaded = st.file_uploader(t("upload_material"), type=documents.TYPES, key="document_file")
+language = st.radio(
+    t("answer_language"), ["English", "Korean", "Japanese"], horizontal=True, key="answer_language",
+    format_func=lambda name: {"English": "English", "Korean": "한국어", "Japanese": "日本語"}[name],
+)
+mode = st.radio(t("speed"), ["Fast", "Detailed"], format_func=t, horizontal=True, key="speed")
 model = FAST_MODEL if mode == "Fast" else DETAILED_MODEL
 
 if not uploaded:
@@ -135,36 +132,35 @@ else:
     try:
         material = documents.read_file(uploaded)
     except Exception as error:
-        st.error(f"Could not read this file: {error}")
+        st.error(t("could_not_read", error=error))
         st.stop()
     if not material.strip():
-        st.warning("No text found. This PDF may be scanned images, which this app cannot read.")
+        st.warning(t("no_text"))
         st.stop()
-    st.caption(f"{len(material):,} characters read")
+    st.caption(t("chars_read", count=len(material)))
     if len(material) > documents.MAX_CHARS:
-        st.warning(f"Long file: only the first {documents.MAX_CHARS:,} characters will be used.")
+        st.warning(t("long_file", count=documents.MAX_CHARS))
         material = material[:documents.MAX_CHARS]
 
     marks = documents.find_marks(uploaded.getvalue(), uploaded.name)
-    with st.expander("How marked-part detection works, and its limits"):
-        st.markdown(documents.LIMITS_TEXT)
-    with st.expander(f"Marked parts found: {len(marks)}"):
+    with st.expander(t("limits_title")):
+        st.markdown(t("limits_text"))
+    with st.expander(t("marks_found", count=len(marks))):
         if marks:
-            st.caption("Found automatically. This may be incomplete or include design "
-                       "elements, so please check it.")
+            st.caption(t("marks_caption"))
             st.dataframe(
-                [{"Where": m["page"], "Type": m["kind"], "Text": m["text"], "Comment": m["note"]}
-                 for m in marks],
+                [{t("col_where"): m["page"], t("col_type"): m["kind"],
+                  t("col_text"): m["text"], t("col_comment"): m["note"]} for m in marks],
                 hide_index=True,
             )
         else:
-            st.write("No highlights, underlines or colored text were found.")
-    if marks and st.checkbox("Focus on marked parts", value=True, help=documents.FOCUS_HELP):
+            st.write(t("no_marks"))
+    if marks and st.checkbox(t("focus_label"), value=True, help=t("focus_help"), key="focus"):
         material = documents.add_marks(material, marks)
     if uploaded.name.lower().endswith(".pdf"):
         if len(uploaded.getvalue()) > 15_000_000:
-            st.caption("This PDF is too large for page-image reading (limit 15 MB).")
-        elif st.checkbox("Also let Gemini look at the page images (slower)", help=documents.IMAGES_HELP):
+            st.caption(t("pdf_too_large"))
+        elif st.checkbox(t("images_label"), help=t("images_help"), key="page_images"):
             extra = {"pdf_bytes": uploaded.getvalue()}
 
 # Clear old results when a different file is uploaded
@@ -183,18 +179,18 @@ if is_audio:
 
 choice = None
 for column, name in zip(st.columns(len(actions)), actions):
-    if column.button(name, type="primary", width="stretch"):
+    if column.button(t(name), type="primary", width="stretch", key=f"run_{name}"):
         choice = name
 
 if choice:
     if not api_key:
-        st.warning("An API key is needed first.")
+        st.warning(t("need_key"))
     elif user is None and st.session_state.get("guest_requests", 0) >= MAX_GUEST_REQUESTS:
-        st.warning("Guest limit reached. Please log in to keep going.")
+        st.warning(t("guest_limit"))
     else:
         try:
             live = st.empty()
-            with st.spinner("Working... long files take longer."):
+            with st.spinner(t("working")):
                 answer = tool.ask(api_key, model, actions[choice], material, **extra)
                 if not is_audio:
                     answer = live.write_stream(answer)
@@ -203,18 +199,18 @@ if choice:
             if user is None:
                 st.session_state.guest_requests = st.session_state.get("guest_requests", 0) + 1
         except Exception as error:
-            st.error(f"Gemini request failed: {error}")
+            st.error(t("request_failed", error=error))
         else:
             if user:
                 try:
                     st.session_state.item_id = history.save_result(
                         user, st.session_state.get("item_id"), kind, uploaded, choice, answer)
                 except Exception as error:
-                    st.warning(f"The result could not be saved to your history: {error}")
+                    st.warning(t("save_failed", error=error))
 
 for name, result in st.session_state.results.items():
     with st.container(border=True):
-        st.subheader(name)
+        st.subheader(t(name))
         st.markdown(result)
-        st.download_button(f"Download {name.lower()}", result,
+        st.download_button(t("download", name=t(name)), result,
                            file_name=f"{name.lower()}.md", key=name)
