@@ -9,6 +9,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from texts import t
+
 ROOT = Path(__file__).with_name("history_data")   # one sub-folder per person
 MAX_ORIGINAL_BYTES = 25_000_000   # bigger uploads are not kept, only the results
 MAX_ITEMS_SHOWN = 30
@@ -96,23 +98,22 @@ def close_item():
 
 def show_sidebar(user):
     """The history list in the sidebar. user is None for guests."""
-    st.sidebar.header("History")
+    st.sidebar.header(t("history"))
     if user is None:
-        st.sidebar.info("Guest mode: nothing is saved. Log in to keep a history of your "
-                        "uploads and results.")
-        st.sidebar.button("Sign up / Log in with Google", type="primary", on_click=st.login)
+        st.sidebar.info(t("guest_info"))
+        st.sidebar.button(t("login_button"), type="primary", on_click=st.login, key="sidebar_login")
         return
-    st.sidebar.button("➕ New upload", on_click=close_item, width="stretch")
+    st.sidebar.button(t("new_upload"), on_click=close_item, width="stretch", key="new_upload")
     items = list_items(user)
     if not items:
-        st.sidebar.caption("Nothing saved yet.")
+        st.sidebar.caption(t("nothing_saved"))
     for item in items[:MAX_ITEMS_SHOWN]:
         selected = item["id"] == st.session_state.get("view_id")
         st.sidebar.button(item["title"][:32], key=f"open_{item['id']}", on_click=open_item,
                           args=(item["id"],), type="primary" if selected else "secondary",
                           width="stretch")
     if len(items) > MAX_ITEMS_SHOWN:
-        st.sidebar.caption(f"Showing the newest {MAX_ITEMS_SHOWN} of {len(items)}.")
+        st.sidebar.caption(t("showing_newest", shown=MAX_ITEMS_SHOWN, total=len(items)))
 
 
 def show_item(user):
@@ -125,30 +126,30 @@ def show_item(user):
         st.session_state.view_id = None
         return False
 
-    st.button("← Back to new upload", on_click=close_item)
-    title = st.text_input("Title", value=item["title"], key=f"title_{item_id}")
-    if st.button("Save title") and title.strip():
+    st.button(t("back"), on_click=close_item, key="back")
+    title = st.text_input(t("title_label"), value=item["title"], key=f"title_{item_id}")
+    if st.button(t("save_title"), key="save_title") and title.strip():
         rename(user, item_id, title)
         st.rerun()
-    st.caption(f"{item['kind']} · {item['filename']} · {item['created'].replace('T', ' ')}")
+    st.caption(f"{t(item['kind'])} · {item['filename']} · {item['created'].replace('T', ' ')}")
 
     original = _item_folder(user, item_id) / item["original"] if item["original"] else None
     if original and original.exists():
-        st.download_button("Download the original file", original.read_bytes(),
+        st.download_button(t("download_original"), original.read_bytes(),
                            file_name=item["filename"], key=f"original_{item_id}")
     else:
-        st.caption("The original file was too large to keep.")
+        st.caption(t("original_too_large"))
 
     for name, result in item["results"].items():
         with st.container(border=True):
-            st.subheader(name)
+            st.subheader(t(name))
             st.markdown(result)
-            st.download_button(f"Download {name.lower()}", result,
+            st.download_button(t("download", name=t(name)), result,
                                file_name=f"{name.lower()}.md", key=f"download_{item_id}_{name}")
 
-    with st.expander("Delete this item"):
-        sure = st.checkbox("I'm sure. This cannot be undone.", key=f"sure_{item_id}")
-        if st.button("Delete", disabled=not sure):
+    with st.expander(t("delete_expander")):
+        sure = st.checkbox(t("sure"), key=f"sure_{item_id}")
+        if st.button(t("delete"), disabled=not sure, key="delete_item"):
             delete(user, item_id)
             st.session_state.view_id = None
             st.rerun()
