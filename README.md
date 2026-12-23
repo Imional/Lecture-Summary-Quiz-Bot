@@ -6,6 +6,7 @@ A small web app that turns lecture material into a **summary**, a **practice qui
 - **Audio mode:** upload `mp3`, `m4a`, `wav`, `aac`, `ogg`, `flac`, or record directly in the page
 - **Marked parts:** finds highlights, underlines, circles, pen marks and colored text, and gives them extra weight
 - **Fast / Detailed** model choice, and answers in English, Korean or Japanese
+- **Page language** switch (English / 한국어) in the sidebar; it starts from your browser's language
 - **Google login** with a per-user **history** (rename, reopen, delete), plus a **guest mode** that saves nothing
 
 > AI output can contain mistakes. Check important details and answers against the original file or recording.
@@ -20,6 +21,7 @@ quiz-bot/
 ├── documents.py      Reads PDF/Markdown, finds marked parts, asks Gemini
 ├── audio.py          Handles recordings: upload/record, summary, quiz, transcript
 ├── history.py        Saves and shows each logged-in user's past work
+├── texts.py          Every sentence shown on the page, in English and Korean
 ├── requirements.txt  Tools the app needs
 ├── README.md         This guide
 ├── .streamlit/
@@ -114,6 +116,12 @@ Two checkboxes:
 - If a PDF app saves marks as pictures, the table may be empty.
 - Detection is automatic and may be incomplete.
 
+## 5b. Page language
+
+The sidebar has a **Page language** menu (English / 한국어). It starts from the browser's language. All page text lives in `texts.py`, one entry per sentence, as `"key": ("English", "Korean")`. To change a sentence or the page title, edit it there. To add a language, add its name to `LANGUAGES` and a third item to every entry.
+
+The page language is separate from **Answer language**, which controls the language of summaries and quizzes. Marked-part types in the table (such as "highlight") stay in English.
+
 ## 6. Login, guests and history
 
 Login uses Google (`st.login`), so no passwords are stored.
@@ -131,7 +139,7 @@ Settings at the top of `app.py`:
 | `MAX_GUEST_REQUESTS` | Requests per guest visit (resets on refresh, so it's not strict) |
 | `ALLOWED_EMAILS` | Only these Google accounts may log in. Empty = any account |
 | `FAST_MODEL`, `DETAILED_MODEL` | Gemini models. If "model not found", try another |
-| `TITLE`, `ACCENT` | Page title and button color |
+| `ACCENT` | Button color |
 
 **Without `[auth]` in secrets**, the app treats you as one local user with history. This is for testing on your own computer only.
 
@@ -165,6 +173,10 @@ Settings at the top of `app.py`:
 4. Under **Advanced settings → Secrets**, paste your `secrets.toml`, using your online address for `redirect_uri` (ending in `/oauth2callback`).
 
 **Before publishing:** make sure `[auth]` is in the secrets. Without it, everyone would share one history.
+
+### Your own domain name (like www.example.com)
+
+Streamlit Community Cloud does **not** support custom domains. You can choose a free name like `yourname.streamlit.app` under the app's **Settings → General**. If you buy a domain, pointing its DNS at Community Cloud won't work (you may see errors such as `InvalidDNSError`). To use your own domain, host the app on a service that supports Python apps with custom domains (for example Render, Railway, Fly.io or Google Cloud Run), then add the domain and the DNS records that service shows you. Afterwards, update `redirect_uri` in your secrets and the redirect URI in Google to the new address. Embedding the app in an iframe is not recommended, because Google login is usually blocked inside frames.
 
 ## 8. Privacy and cost
 
