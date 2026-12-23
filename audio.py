@@ -4,6 +4,8 @@ import time
 from pathlib import Path
 
 import streamlit as st
+
+from texts import t
 from google import genai
 from google.genai import types
 
@@ -31,14 +33,15 @@ TRANSCRIPT_PROMPT = (
 
 def get_recording():
     """Let the user upload a file or record one. Returns it, or None."""
-    source = st.radio("Audio source", ["Upload a file", "Record now"], horizontal=True)
+    source = st.radio(t("audio_source"), ["Upload a file", "Record now"], format_func=t,
+                      horizontal=True, key="audio_source")
     if source == "Upload a file":
-        return st.file_uploader("Upload a recording", type=TYPES, key="audio_file")
+        return st.file_uploader(t("upload_recording"), type=TYPES, key="audio_file")
 
-    recording = st.audio_input("Press the microphone to start, and press stop when done")
+    recording = st.audio_input(t("record_prompt"), key="microphone")
     if recording:
-        st.download_button("Save this recording", recording.getvalue(),
-                           file_name="my_recording.wav", mime="audio/wav")
+        st.download_button(t("save_recording"), recording.getvalue(),
+                           file_name="my_recording.wav", mime="audio/wav", key="save_recording")
     return recording
 
 
