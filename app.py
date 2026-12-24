@@ -7,6 +7,8 @@ import account
 import audio
 import documents
 import history
+import flashcards
+import result_view
 from texts import LANGUAGES, default_language, t
 
 # ===== Settings you can safely change =====
@@ -54,6 +56,7 @@ def supabase_is_set_up():
 def check_login():
     """Returns the email, 'local' if login isn't set up, or None for a guest."""
     if not supabase_is_set_up():
+        st.sidebar.warning(t("local_mode"))
         return "local"
     account.login_box()
     user = st.session_state.get("user")
@@ -176,8 +179,12 @@ actions = {
 if is_audio:
     actions["Transcript"] = audio.TRANSCRIPT_PROMPT
 
+names = list(actions)
+if "Quiz" in st.session_state.results:
+    names.append("Flashcards")   # flashcards are made from the quiz
+
 choice = None
-for column, name in zip(st.columns(len(actions)), actions):
+for column, name in zip(st.columns(len(names)), names):
     if column.button(t(name), type="primary", width="stretch", key=f"run_{name}"):
         choice = name
 
@@ -190,9 +197,12 @@ if choice:
         try:
             live = st.empty()
             with st.spinner(t("working")):
-                answer = tool.ask(api_key, model, actions[choice], material, **extra)
-                if not is_audio:
-                    answer = live.write_stream(answer)
+                if choice == "Flashcards":
+                    answer = flashcards.make(api_key, model, st.session_state.results["Quiz"])
+                else:
+                    answer = tool.ask(api_key, model, actions[choice], material, **extra)
+                    if not is_audio:
+                        answer = live.write_stream(answer)
             st.session_state.results[choice] = answer
             live.empty()
             if user is None:
@@ -208,8 +218,4 @@ if choice:
                     st.warning(t("save_failed", error=error))
 
 for name, result in st.session_state.results.items():
-    with st.container(border=True):
-        st.subheader(t(name))
-        st.markdown(result)
-        st.download_button(t("download", name=t(name)), result,
-                           file_name=f"{name.lower()}.md", key=name)
+    result_view.show_result(name, result, Path(uploaded.name).stem, key=name)
