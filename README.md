@@ -23,6 +23,10 @@ quiz-bot/
 ├── account.py        Login box (Supabase email + password)
 ├── history.py        Saves and shows each logged-in user's past work
 ├── texts.py          Every sentence shown on the page, in English and Korean
+├── pdf_export.py     Turns results into downloadable PDF files
+├── flashcards.py     Makes flashcards from a quiz and shows them one by one
+├── result_view.py    Shows one result with its download buttons
+├── fonts/            (optional) a Korean font file for PDFs, e.g. Nanum Gothic
 ├── requirements.txt  Tools the app needs
 ├── README.md         This guide
 ├── .streamlit/
@@ -85,7 +89,7 @@ Stop it with `Ctrl + C`. In VS Code you can also press **F5** after creating `.v
 **Documents**
 1. Choose **Documents** and upload a PDF or `.md` file.
 2. Open **Marked parts found** to check what was detected.
-3. Press **Summary** or **Quiz**.
+3. Press **Summary** or **Quiz**. After a quiz, a **Flashcards** button appears.
 
 **Audio**
 1. Choose **Audio**, then **Upload a file** or **Record now**.
@@ -96,7 +100,9 @@ Stop it with `Ctrl + C`. In VS Code you can also press **F5** after creating `.v
 - **Answer language:** English, Korean or Japanese (transcripts stay in the spoken language)
 - **Speed:** Fast is quicker and lighter; Detailed is slower but more careful
 
-**Downloads:** every result has a download button (`.md`).
+**Flashcards:** after you make a quiz, press **Flashcards** to turn it into cards. Use **Show answer** and **Next** to practice. Flashcards are saved to your history like other results, and can be downloaded as Markdown or PDF.
+
+**Downloads:** every result has a Markdown and a PDF download button.
 
 ## 5. Marked-part detection (Documents mode)
 
@@ -117,6 +123,16 @@ Two checkboxes:
 - Circles from a flattened export are only found with the page-image option.
 - If a PDF app saves marks as pictures, the table may be empty.
 - Detection is automatic and may be incomplete.
+
+## 5a. PDF export
+
+Every result has a **Markdown** and a **PDF** download button. PDFs are made by `pdf_export.py` (headings, bullets, numbered lists, tables, bold and italic are kept; emoji are removed).
+
+**Korean in PDFs:** the PDF needs a font that contains Korean letters. Without any setup it uses PDF's built-in Korean font, which relies on the font of the program that opens the PDF. That works on most computers and phones, but letter spacing can look uneven, and it may fail on a device with no Korean font. For a PDF that looks the same everywhere, add a font file:
+
+1. Download **Nanum Gothic** (free, open license) from [Google Fonts](https://fonts.google.com/specimen/Nanum+Gothic) with **Get font → Download all**, and unzip it.
+2. Create a folder `fonts` next to `app.py` and copy `NanumGothic-Regular.ttf` and `NanumGothic-Bold.ttf` into it.
+3. Restart the app. If your app is online, upload the `fonts` folder to GitHub too.
 
 ## 5b. Page language
 
@@ -197,6 +213,8 @@ Streamlit Community Cloud does **not** support custom domains. You can choose a 
 | "model not found" | Change `FAST_MODEL` / `DETAILED_MODEL` in `app.py` |
 | Very slow or no answer | Use a short file and **Fast**; very long files are cut at 100,000 characters |
 | Online app: `ImportError` for `google` | Check `requirements.txt` on GitHub has all four lines (`streamlit`, `google-genai`, `pymupdf`, `supabase`), then use **Manage app → Reboot app** and read the install log |
+| PDF shows boxes instead of Korean letters | Add a font file to the `fonts` folder (see section 5a) |
+| `No module named pip` (Windows) | Your terminal is using the wrong Python (for example MSYS2). Use the Python from python.org through the launcher: `py -m pip install -r requirements.txt` and `py -m streamlit run app.py` |
 | `.m4a` fails | Convert it to MP3 and try again |
 | "No text found" in a PDF | It may be scanned images; try the page-image checkbox |
 | Marks missing | See the limitations in section 5; try the page-image checkbox |
@@ -207,6 +225,4 @@ Streamlit Community Cloud does **not** support custom domains. You can choose a 
 ## 10. Possible next steps
 
 - Permanent history in an online database
-- Export results as PDF
-- Flashcards from the quiz
 - Choosing which pages to summarize
