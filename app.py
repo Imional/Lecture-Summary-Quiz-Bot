@@ -3,6 +3,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import account
 import audio
 import documents
 import history
@@ -13,7 +14,7 @@ FAST_MODEL = "gemini-3.5-flash-lite"
 DETAILED_MODEL = "gemini-3.8-flash"
 ALLOW_GUESTS = True          # False = people must log in to use the app
 MAX_GUEST_REQUESTS = 5       # guests can make this many requests per visit
-ALLOWED_EMAILS = []          # e.g. ["you@gmail.com"]; empty = any Google account
+ALLOWED_EMAILS = []          # e.g. ["you@gmail.com"]; empty = any account
 ACCENT = "#4F46E5"           # main button color
 
 # ==========================================
@@ -43,28 +44,25 @@ def load_api_key():
         return ""
 
 
-def auth_is_set_up():
+def supabase_is_set_up():
     try:
-        return "auth" in st.secrets
+        return "SUPABASE_URL" in st.secrets
     except FileNotFoundError:
         return False
 
 
 def check_login():
     """Returns the email, 'local' if login isn't set up, or None for a guest."""
-    if not auth_is_set_up():
+    if not supabase_is_set_up():
         return "local"
-    if not st.user.is_logged_in:
-        if not ALLOW_GUESTS:
-            st.button(t("login_button"), type="primary", on_click=st.login)
-            st.stop()
-        return None
-    st.sidebar.write(st.user.email)
-    st.sidebar.button(t("logout"), on_click=st.logout)
-    if ALLOWED_EMAILS and st.user.email not in ALLOWED_EMAILS:
+    account.login_box()
+    user = st.session_state.get("user")
+    if user is None and not ALLOW_GUESTS:
+        st.stop()
+    if user and ALLOWED_EMAILS and user not in ALLOWED_EMAILS:
         st.error(t("not_allowed"))
         st.stop()
-    return st.user.email
+    return user
 
 
 def show_tutorial(user):
@@ -88,9 +86,10 @@ def show_tutorial(user):
 
 
 # Page language: starts from the browser's language, and can be changed in the sidebar
-st.session_state.setdefault("ui_language", default_language())
+account.keep_lang()   # keeps the language choice (shared with account.py)
+st.session_state.setdefault("lang", default_language())
 st.set_page_config(page_title=t("title"), page_icon="📚")
-st.sidebar.selectbox(t("page_language"), LANGUAGES, key="ui_language")
+st.sidebar.selectbox(t("page_language"), LANGUAGES, key="lang")
 st.markdown(STYLE, unsafe_allow_html=True)
 st.title(t("title"))
 st.caption(t("tagline"))
