@@ -21,6 +21,12 @@ TEXTS = {
         "강의를 녹음할 때는 먼저 허락을 받으세요.",
     ),
     # login (the login box itself is in account.py)
+    "local_mode": (
+        "Login is not set up: SUPABASE_URL was not found in the secrets. "
+        "This is local test mode, with one shared local history.",
+        "로그인이 설정되지 않았습니다: secrets에서 SUPABASE_URL을 찾지 못했습니다. "
+        "하나의 로컬 기록을 쓰는 테스트 모드입니다.",
+    ),
     "not_allowed": ("This account is not allowed to use the app.", "이 계정은 앱을 사용할 수 없습니다."),
     # tutorial
     "tutorial_title": ("How to use", "사용 방법"),
@@ -133,6 +139,20 @@ TEXTS = {
     "Quiz": ("Quiz", "퀴즈"),
     "Transcript": ("Transcript", "받아쓰기"),
     "download": ("Download {name}", "{name} 다운로드"),
+    "download_pdf": ("Download {name} (PDF)", "{name} PDF 다운로드"),
+    "pdf_failed": ("PDF export failed: {error}", "PDF 내보내기에 실패했습니다: {error}"),
+    "pdf_footer": (
+        "AI-generated. Check important details against the original.",
+        "AI가 만든 내용입니다. 중요한 내용은 원본과 대조해 확인하세요.",
+    ),
+    "Flashcards": ("Flashcards", "플래시카드"),
+    "card_of": ("Card {number} of {total}", "{total}장 중 {number}번째 카드"),
+    "prev": ("← Previous", "← 이전"),
+    "next": ("Next →", "다음 →"),
+    "show_answer": ("Show answer", "정답 보기"),
+    "show_question": ("Show question", "문제 보기"),
+    "answer_label": ("Answer", "정답"),
+    "no_cards": ("No flashcards could be shown.", "표시할 플래시카드가 없습니다."),
     "need_key": ("An API key is needed first.", "먼저 API 키가 필요합니다."),
     "guest_limit": ("Guest limit reached. Please log in to keep going.", "게스트 사용 한도에 도달했습니다. 계속하려면 로그인해 주세요."),
     "working": ("Working... long files take longer.", "작업 중... 긴 파일은 더 오래 걸립니다."),
