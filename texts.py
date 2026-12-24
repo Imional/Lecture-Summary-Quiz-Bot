@@ -20,9 +20,7 @@ TEXTS = {
         "원본 파일과 꼭 대조해 보세요. 개인 정보가 담긴 자료는 올리지 마시고, "
         "강의를 녹음할 때는 먼저 허락을 받으세요.",
     ),
-    # login
-    "login_button": ("Sign up / Log in with Google", "Google로 가입 / 로그인"),
-    "logout": ("Log out", "로그아웃"),
+    # login (the login box itself is in account.py)
     "not_allowed": ("This account is not allowed to use the app.", "이 계정은 앱을 사용할 수 없습니다."),
     # tutorial
     "tutorial_title": ("How to use", "사용 방법"),
@@ -152,10 +150,6 @@ TEXTS = {
     "save_recording": ("Save this recording", "이 녹음 저장"),
     # history
     "history": ("History", "기록"),
-    "guest_info": (
-        "Guest mode: nothing is saved. Log in to keep a history of your uploads and results.",
-        "게스트 모드: 아무것도 저장되지 않습니다. 로그인하면 업로드와 결과 기록을 보관할 수 있습니다.",
-    ),
     "new_upload": ("➕ New upload", "➕ 새 업로드"),
     "nothing_saved": ("Nothing saved yet.", "아직 저장된 것이 없습니다."),
     "showing_newest": ("Showing the newest {shown} of {total}.", "전체 {total}개 중 최신 {shown}개를 보여줍니다."),
@@ -172,7 +166,7 @@ TEXTS = {
 
 def t(key, **values):
     """The text for this key in the chosen page language."""
-    index = 1 if st.session_state.get("ui_language") == "한국어" else 0
+    index = 1 if st.session_state.get("lang") == "한국어" else 0
     text = TEXTS[key][index]
     return text.format(**values) if values else text
 
