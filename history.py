@@ -98,11 +98,9 @@ def close_item():
 
 def show_sidebar(user):
     """The history list in the sidebar. user is None for guests."""
-    st.sidebar.header(t("history"))
     if user is None:
-        st.sidebar.info(t("guest_info"))
-        st.sidebar.button(t("login_button"), type="primary", on_click=st.login, key="sidebar_login")
-        return
+        return   # guests have no history (the login box already says so)
+    st.sidebar.header(t("history"))
     st.sidebar.button(t("new_upload"), on_click=close_item, width="stretch", key="new_upload")
     items = list_items(user)
     if not items:
