@@ -9,6 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import result_view
 from texts import t
 
 ROOT = Path(__file__).with_name("history_data")   # one sub-folder per person
@@ -139,11 +140,7 @@ def show_item(user):
         st.caption(t("original_too_large"))
 
     for name, result in item["results"].items():
-        with st.container(border=True):
-            st.subheader(t(name))
-            st.markdown(result)
-            st.download_button(t("download", name=t(name)), result,
-                               file_name=f"{name.lower()}.md", key=f"download_{item_id}_{name}")
+        result_view.show_result(name, result, item["title"], key=f"{item_id}_{name}")
 
     with st.expander(t("delete_expander")):
         sure = st.checkbox(t("sure"), key=f"sure_{item_id}")
