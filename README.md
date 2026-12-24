@@ -7,7 +7,7 @@ A small web app that turns lecture material into a **summary**, a **practice qui
 - **Marked parts:** finds highlights, underlines, circles, pen marks and colored text, and gives them extra weight
 - **Fast / Detailed** model choice, and answers in English, Korean or Japanese
 - **Page language** switch (English / 한국어) in the sidebar; it starts from your browser's language
-- **Google login** with a per-user **history** (rename, reopen, delete), plus a **guest mode** that saves nothing
+- **Email + password login** (Supabase) with a per-user **history** (rename, reopen, delete), plus a **guest mode** that saves nothing
 
 > AI output can contain mistakes. Check important details and answers against the original file or recording.
 
@@ -20,6 +20,7 @@ quiz-bot/
 ├── app.py            The page: title, login, switch, buttons, results
 ├── documents.py      Reads PDF/Markdown, finds marked parts, asks Gemini
 ├── audio.py          Handles recordings: upload/record, summary, quiz, transcript
+├── account.py        Login box (Supabase email + password)
 ├── history.py        Saves and shows each logged-in user's past work
 ├── texts.py          Every sentence shown on the page, in English and Korean
 ├── requirements.txt  Tools the app needs
@@ -44,6 +45,7 @@ quiz-bot/
    ```toml
    GEMINI_API_KEY = "paste-your-key-here"
    ```
+   (Login settings are added in section 6. Without them the app runs on your computer as one local user.)
 6. (Optional) Create `.streamlit/config.toml` for the colors:
    ```toml
    [theme]
@@ -124,7 +126,7 @@ The page language is separate from **Answer language**, which controls the langu
 
 ## 6. Login, guests and history
 
-Login uses Google (`st.login`), so no passwords are stored.
+Login is an email + password box in the sidebar, handled by `account.py` and [Supabase](https://supabase.com/). This app never stores passwords itself.
 
 | | Logged in | Guest |
 |---|---|---|
@@ -137,31 +139,31 @@ Settings at the top of `app.py`:
 |---|---|
 | `ALLOW_GUESTS` | `True`: use without login. `False`: login required |
 | `MAX_GUEST_REQUESTS` | Requests per guest visit (resets on refresh, so it's not strict) |
-| `ALLOWED_EMAILS` | Only these Google accounts may log in. Empty = any account |
+| `ALLOWED_EMAILS` | Only these emails may use the app. Empty = any account |
 | `FAST_MODEL`, `DETAILED_MODEL` | Gemini models. If "model not found", try another |
 | `ACCENT` | Button color |
 
-**Without `[auth]` in secrets**, the app treats you as one local user with history. This is for testing on your own computer only.
+**Without `SUPABASE_URL` in secrets**, the app treats you as one local user with history. This is for testing on your own computer only.
 
-### Setting up Google login
-1. In [Google Cloud Console](https://console.cloud.google.com/), open **Google Auth Platform**, finish the setup and create a **Web application** client.
-2. Add the redirect URI `http://localhost:8501/oauth2callback` (and your online address plus `/oauth2callback` later). While in testing mode, add your email as a test user.
-3. Add to `.streamlit/secrets.toml`, keeping `GEMINI_API_KEY` **above** `[auth]`:
+**Good to know:** this login lives in the page session, so refreshing the page or opening a new tab logs you out. Log in again; your history is kept.
+
+### Setting up Supabase login
+1. Create a free project at [supabase.com](https://supabase.com/).
+2. In the project's API settings, copy the **Project URL** and the **anon / public key** (newer projects may call it the "publishable" key). **Never use the `service_role` key** in this app.
+3. Make sure the **Email** sign-in method is on, and set the **Site URL** (under URL configuration) to your app's address, because confirmation emails link there. While testing, you can turn off email confirmation.
+4. Add to `.streamlit/secrets.toml`:
    ```toml
    GEMINI_API_KEY = "your-key"
-
-   [auth]
-   redirect_uri = "http://localhost:8501/oauth2callback"
-   cookie_secret = "long-random-text"
-   client_id = "from-google"
-   client_secret = "from-google"
-   server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+   SUPABASE_URL = "https://your-project.supabase.co"
+   SUPABASE_KEY = "your-anon-public-key"
    ```
-   To make a cookie secret: `python -c "import secrets; print(secrets.token_hex(32))"`
+5. Run `python -m pip install -r requirements.txt` again (it now includes `supabase`).
+
+The page language and `account.py` share one setting (`lang`), so the login box follows the language menu.
 
 ## 7. Putting it online (free)
 
-1. Create a [GitHub](https://github.com/) repository and upload `app.py`, `documents.py`, `audio.py`, `history.py`, `requirements.txt` and `.streamlit/config.toml`.
+1. Create a [GitHub](https://github.com/) repository and upload `app.py`, `documents.py`, `audio.py`, `history.py`, `account.py`, `texts.py`, `requirements.txt` and `.streamlit/config.toml`.
 2. **Never upload** `.streamlit/secrets.toml`, `history_data/` or `.hide_tutorial_*` files. If you use Git, put this in a `.gitignore` file:
    ```
    .streamlit/secrets.toml
@@ -170,13 +172,13 @@ Settings at the top of `app.py`:
    ```
    (Uploading through the GitHub website ignores `.gitignore`, so just don't select those files.)
 3. On [Streamlit Community Cloud](https://share.streamlit.io/), choose **Create app**, pick the repository and `app.py`.
-4. Under **Advanced settings → Secrets**, paste your `secrets.toml`, using your online address for `redirect_uri` (ending in `/oauth2callback`).
+4. Under **Advanced settings → Secrets**, paste your `secrets.toml`.
 
-**Before publishing:** make sure `[auth]` is in the secrets. Without it, everyone would share one history.
+**Before publishing:** make sure `SUPABASE_URL` and `SUPABASE_KEY` are in the secrets. Without them, everyone would share one history.
 
 ### Your own domain name (like www.example.com)
 
-Streamlit Community Cloud does **not** support custom domains. You can choose a free name like `yourname.streamlit.app` under the app's **Settings → General**. If you buy a domain, pointing its DNS at Community Cloud won't work (you may see errors such as `InvalidDNSError`). To use your own domain, host the app on a service that supports Python apps with custom domains (for example Render, Railway, Fly.io or Google Cloud Run), then add the domain and the DNS records that service shows you. Afterwards, update `redirect_uri` in your secrets and the redirect URI in Google to the new address. Embedding the app in an iframe is not recommended, because Google login is usually blocked inside frames.
+Streamlit Community Cloud does **not** support custom domains. You can choose a free name like `yourname.streamlit.app` under the app's **Settings → General**. If you buy a domain, pointing its DNS at Community Cloud won't work (you may see errors such as `InvalidDNSError`). To use your own domain, host the app on a service that supports Python apps with custom domains (for example Render, Railway, Fly.io or Google Cloud Run), then add the domain and the DNS records that service shows you. Afterwards, set the Supabase **Site URL** to the new address.
 
 ## 8. Privacy and cost
 
@@ -194,11 +196,12 @@ Streamlit Community Cloud does **not** support custom domains. You can choose a 
 | `No module named ...` | Run the install command again; in VS Code choose **Python: Select Interpreter** |
 | "model not found" | Change `FAST_MODEL` / `DETAILED_MODEL` in `app.py` |
 | Very slow or no answer | Use a short file and **Fast**; very long files are cut at 100,000 characters |
+| Online app: `ImportError` for `google` | Check `requirements.txt` on GitHub has all four lines (`streamlit`, `google-genai`, `pymupdf`, `supabase`), then use **Manage app → Reboot app** and read the install log |
 | `.m4a` fails | Convert it to MP3 and try again |
 | "No text found" in a PDF | It may be scanned images; try the page-image checkbox |
 | Marks missing | See the limitations in section 5; try the page-image checkbox |
 | Microphone doesn't work | Allow it in the browser; use `localhost` or an `https` address |
-| Login error | Check the redirect URI matches exactly, and your email is a test user |
+| Login error | Check `SUPABASE_URL` / `SUPABASE_KEY`, that email sign-in is on, and that you confirmed the email |
 | Settings reset after replacing `app.py` | Copy your settings from the old file |
 
 ## 10. Possible next steps
